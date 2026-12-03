@@ -16,19 +16,19 @@ from morse_code import WORD_GAP_MS, DOT_MS, DASH_MS, SYMBOL_GAP_MS, LETTER_GAP_M
 def blink_pattern(pattern):
 
     # pattern is one letter, like '...'
-    for symbol in pattern:
-        if symbol == '.':
-            hw.set_led_timed(True, DOT_MS)
+    if pattern == ' ':
+        hw.set_led_timed(False, WORD_GAP_MS)
+
+    else:
+        for symbol in pattern:
+            if symbol == '.':
+                hw.set_led_timed(True, DOT_MS)
+            elif symbol == '-':
+                hw.set_led_timed(True, DASH_MS)
+
             hw.set_led_timed(False, SYMBOL_GAP_MS)
-        elif symbol == '-':
-            hw.set_led_timed(True, DASH_MS)
-            hw.set_led_timed(False, SYMBOL_GAP_MS)
-        elif symbol == ' ':
-            hw.set_led_timed(False, LETTER_GAP_MS)
 
-
-    hw.set_led_timed(False, LETTER_GAP_MS - SYMBOL_GAP_MS)
-
+        hw.set_led_timed(False, LETTER_GAP_MS - SYMBOL_GAP_MS)
 
 # The SAME loop runs in both worlds. You type a morse pattern; the HAL blinks it.
 # On the laptop, "the LED" is the [LED] ON/OFF lines. On the board, it's the
