@@ -127,25 +127,50 @@ def calibrate():  # NEW: Define the calibration function
     hw.set_led(True)  # NEW: Turn the LED on for the light test
     hw.sleep_ms(settle_ms)  # NEW: Wait for the reading to rise and settle
     light_total = 0  # NEW: Start the light sum at zero
+    light_low = 65535  # NEW B: Start at the largest u16 so any reading is lower
+    light_high = 0  # NEW B: Start at the smallest u16 so any reading is higher
     for i in range(num_readings):  # NEW: Repeat once per light reading
-        light_total = light_total + hw.read_u16()  # NEW: Read the sensor and add to the light sum
+        reading = hw.read_u16()  # CHANGED B: Save one reading so it can be used three ways
+        light_total = light_total + reading  # CHANGED B: Add the saved reading to the light sum
+        if reading < light_low:  # NEW B: Check for a new lowest light reading
+            light_low = reading  # NEW B: Remember the lowest light reading
+        if reading > light_high:  # NEW B: Check for a new highest light reading
+            light_high = reading  # NEW B: Remember the highest light reading
         hw.sleep_ms(morse_code.SAMPLE_MS)  # NEW: Pause between light readings
     light_average = light_total // num_readings  # NEW: Whole-number average of light readings
 
     hw.set_led(False)  # NEW: Turn the LED off for the dark test
     hw.sleep_ms(settle_ms)  # NEW: Wait for the reading to fall and settle
     dark_total = 0  # NEW: Start the dark sum at zero
+    dark_low = 65535  # NEW B: Start at the largest u16 so any reading is lower
+    dark_high = 0  # NEW B: Start at the smallest u16 so any reading is higher
     for i in range(num_readings):  # NEW: Repeat once per dark reading
-        dark_total = dark_total + hw.read_u16()  # NEW: Read the sensor and add to the dark sum
+        reading = hw.read_u16()  # CHANGED B: Save one reading so it can be used three ways
+        dark_total = dark_total + reading  # CHANGED B: Add the saved reading to the dark sum
+        if reading < dark_low:  # NEW B: Check for a new lowest dark reading
+            dark_low = reading  # NEW B: Remember the lowest dark reading
+        if reading > dark_high:  # NEW B: Check for a new highest dark reading
+            dark_high = reading  # NEW B: Remember the highest dark reading
         hw.sleep_ms(morse_code.SAMPLE_MS)  # NEW: Pause between dark readings
     dark_average = dark_total // num_readings  # NEW: Whole-number average of dark readings
 
-    threshold = (light_average + dark_average) // 2  # NEW: Midpoint between light and dark
-    hw.set_threshold(threshold)  # NEW: Give the midpoint to the hardware layer
+    middle = (light_average + dark_average) // 2  # CHANGED B: Average line between light and dark (was "threshold")
+
+    light_noise = light_high - light_low  # NEW B: How far the light readings jittered
+    dark_noise = dark_high - dark_low  # NEW B: How far the dark readings jittered
+    noise_margin = light_noise  # NEW B: Assume the light side is noisier
+    if dark_noise > noise_margin:  # NEW B: Check if the dark side is noisier
+        noise_margin = dark_noise  # NEW B: Use the larger noise to be safe
+
+    low_line = middle - noise_margin  # NEW B: Turn off below this line
+    high_line = middle + noise_margin  # NEW B: Turn on above this line
+    hw.set_band(low_line, high_line)  # CHANGED B: Two thresholds (was hw.set_threshold)
 
     print("  light average:", light_average)  # NEW: Show the light average
     print("  dark average: ", dark_average)  # NEW: Show the dark average
-    print("  threshold:    ", threshold)  # NEW: Show the threshold
+    print("  noise margin: ", noise_margin)  # NEW B: Show the calculated noise margin
+    print("  low threshold:", low_line)  # CHANGED B: Show the low threshold (was single threshold)
+    print("  high threshold:", high_line)  # NEW B: Show the high threshold
 
     hw.set_led(True)  # NEW: Turn the LED on to test the threshold
     hw.sleep_ms(settle_ms)  # NEW: Let the reading settle
@@ -155,7 +180,7 @@ def calibrate():  # NEW: Define the calibration function
     hw.sleep_ms(settle_ms)  # NEW: Let the reading settle
     dark_check = hw.is_lit()  # NEW: Should be False (dark detected)
 
-    if light_check == True and dark_check == False:  # NEW: Check that both tests are correct
+    if light_check == True and dark_check == False and low_line > dark_high and high_line < light_low:  # CHANGED B: Also require both lines to be clear of the noise
         print("Calibration PASSED")  # NEW: Report success
     else:  # NEW: Handle a wrong result
         print("Calibration FAILED - check the LED and sensor, then restart")  # NEW: Report failure and what to check
