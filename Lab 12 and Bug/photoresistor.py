@@ -26,7 +26,7 @@ NOISY = True          # True = realistic (noisy, ramped); False = clean squares
 STEP_MODE = False     # True = one sample per read of a PLAYED message (debugger)
 
 # Realism knobs (used only when NOISY). NOISE is the one the lab turns up in Part B.
-NOISE = 10            # reading jitters by about +/- this much. Part B: raise to 28.
+NOISE = 28            # reading jitters by about +/- this much. Part B: raise to 28.
 TAU = 70.0            # ramp time constant, ms (how slowly the reading catches up)
 
 import time
