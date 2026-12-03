@@ -30,11 +30,15 @@ from morse_code import WORD_GAP_MS, DOT_MS, DASH_MS, SYMBOL_GAP_MS, LETTER_GAP_M
 def send_message(message):
     patterns = encode_message(message)
 
-    for pattern in patterns:
+    for i in range(len(patterns)):
+        pattern = patterns[i]
+
         if pattern == ' ':
-            hw.set_led_timed(False, WORD_GAP_MS - LETTER_GAP_MS)# this makes the word gap
+            hw.set_led_timed(False, WORD_GAP_MS - LETTER_GAP_MS)
+
         elif pattern == '?':
             print('?')
+
         else:
             for symbol in pattern:
                 if symbol == '.':
@@ -44,8 +48,10 @@ def send_message(message):
                     hw.set_led_timed(True, DASH_MS)
                     hw.set_led_timed(False, SYMBOL_GAP_MS)
 
-            hw.set_led_timed(False, LETTER_GAP_MS - SYMBOL_GAP_MS) # This makes the letter gap
-
+            if i == len(patterns) - 1:
+                hw.set_led_timed(False, LETTER_GAP_MS - SYMBOL_GAP_MS)
+            elif patterns[i + 1] != ' ':
+                hw.set_led_timed(False, LETTER_GAP_MS - SYMBOL_GAP_MS)
 # =============================================================================
 # WEEK10 Lab - read the photo resistor and decode the message 
 # =============================================================================
